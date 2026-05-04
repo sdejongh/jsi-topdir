@@ -1,0 +1,13 @@
+# Build artifacts
+/dist/
+/jsi-topdir
+/jsi-topdir.exe
+
+# Test artifacts
+*.out
+coverage.txt
+
+# IDE
+.idea/
+.vscode/
+*.swp
