@@ -15,3 +15,31 @@ jsi-topdir [PATH] [--top N] [--depth N] [--follow-symlinks] [--absolute] [--byte
 ```
 
 See `jsi-topdir --help` for full options.
+
+## Notes
+
+### Windows: trailing backslash in paths
+
+PowerShell (and `cmd.exe`) mangle a trailing `\` immediately followed by `"` when
+invoking native executables. The Windows command-line parser turns the sequence
+`\"` into a literal `"`, so
+
+```powershell
+.\jsi-topdir.exe "C:\Program Files\"
+```
+
+reaches the program as `C:\Program Files"` and fails with a `CreateFile ... :
+The filename, directory name, or volume label syntax is incorrect` error.
+
+Workarounds:
+
+```powershell
+# Drop the trailing backslash (recommended)
+.\jsi-topdir.exe "C:\Program Files"
+
+# Double the trailing backslash
+.\jsi-topdir.exe "C:\Program Files\\"
+
+# Use PowerShell's stop-parsing token
+.\jsi-topdir.exe --% "C:\Program Files\"
+```
