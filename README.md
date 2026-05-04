@@ -2,7 +2,30 @@
 
 Cross-platform CLI tool to list the largest sub-directories of a given path.
 
-## Build
+## Install
+
+### Linux / macOS
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/sdejongh/jsi-topdir/master/install.sh | bash
+```
+
+Installs to `~/.local/bin/jsi-topdir` (no sudo). Override with `INSTALL_DIR=/usr/local/bin`
+or pin a version with `VERSION=v1.0.0`.
+
+### Windows (PowerShell)
+
+```powershell
+irm https://raw.githubusercontent.com/sdejongh/jsi-topdir/master/install.ps1 | iex
+```
+
+Installs to `%LOCALAPPDATA%\Programs\jsi-topdir\jsi-topdir.exe` (no admin). Override
+with `$env:JSI_INSTALL_DIR` or `$env:JSI_VERSION`.
+
+Both scripts download the matching binary from the latest GitHub release and verify
+its SHA256 against `checksums.txt`.
+
+## Build from source
 
 ```sh
 go build ./cmd/jsi-topdir
