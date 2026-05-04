@@ -138,3 +138,22 @@ func TestScan_PermissionDeniedYieldsWarning(t *testing.T) {
 		t.Errorf("expected a denied entry for 'locked'")
 	}
 }
+
+func TestScan_StressTreeNoRace(t *testing.T) {
+	root := t.TempDir()
+	for i := 0; i < 30; i++ {
+		dir := filepath.Join(root, "d"+string(rune('a'+i%26))+string(rune('0'+i/26)))
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		writeFile(t, filepath.Join(dir, "f"), 1024*(i+1))
+	}
+	s := New(Config{Root: root, Depth: 0})
+	res, err := s.Scan()
+	if err != nil {
+		t.Fatalf("Scan: %v", err)
+	}
+	if len(res.Entries) != 30 {
+		t.Errorf("expected 30 entries, got %d", len(res.Entries))
+	}
+}
