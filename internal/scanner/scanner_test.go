@@ -1,10 +1,12 @@
 package scanner
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"runtime"
 	"testing"
+	"time"
 )
 
 func TestScan_EmptyDirectory(t *testing.T) {
@@ -155,5 +157,42 @@ func TestScan_StressTreeNoRace(t *testing.T) {
 	}
 	if len(res.Entries) != 30 {
 		t.Errorf("expected 30 entries, got %d", len(res.Entries))
+	}
+}
+
+// TestScan_HighFanOutNoDeadlock guards against the deadlock that occurs when
+// a directory has more subdirectories than the worker pool's job buffer can hold:
+// all workers simultaneously block on sending new jobs while no one consumes.
+func TestScan_HighFanOutNoDeadlock(t *testing.T) {
+	root := t.TempDir()
+	// Create 500 sibling subdirs, each with one nested subdir, to stress the
+	// channel buffer (workers*4 ≈ tens) far beyond capacity from a single dir.
+	for i := 0; i < 500; i++ {
+		dir := filepath.Join(root, fmt.Sprintf("d%04d", i))
+		nested := filepath.Join(dir, "child")
+		if err := os.MkdirAll(nested, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		writeFile(t, filepath.Join(nested, "f"), 100)
+	}
+
+	done := make(chan struct{})
+	var res Result
+	var err error
+	go func() {
+		s := New(Config{Root: root, Depth: 0})
+		res, err = s.Scan()
+		close(done)
+	}()
+	select {
+	case <-done:
+	case <-time.After(20 * time.Second):
+		t.Fatal("Scan deadlocked on high fan-out tree")
+	}
+	if err != nil {
+		t.Fatalf("Scan: %v", err)
+	}
+	if len(res.Entries) != 1000 { // 500 top + 500 nested
+		t.Errorf("expected 1000 entries, got %d", len(res.Entries))
 	}
 }

@@ -211,7 +211,16 @@ func (s *Scanner) processDir(dir string, depth int, jobs chan<- walkJob, wg *syn
 		}
 		if info.IsDir() {
 			wg.Add(1)
-			jobs <- walkJob{path: path, depth: depth + 1}
+			j := walkJob{path: path, depth: depth + 1}
+			select {
+			case jobs <- j:
+			default:
+				// Job queue is full; spawn a helper goroutine to deliver the job
+				// without blocking this worker. Without this, all workers can
+				// simultaneously block on sending while no one is consuming
+				// (deadlock on high fan-out).
+				go func() { jobs <- j }()
+			}
 		} else if mode.IsRegular() {
 			out.node.Size += info.Size()
 			out.node.Items++
